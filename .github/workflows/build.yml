@@ -31,7 +31,12 @@ jobs:
         echo 'PG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCI+PHVzZXMtcGVybWlzc2lvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQucGVybWlzc2lvbi5WSUJSQVRFIi8+PGFwcGxpY2F0aW9uIGFuZHJvaWQ6bGFiZWw9Ik1BUkNPIiBhbmRyb2lkOmljb249IkBtaXBtYXAvaWNfbGF1bmNoZXIiIGFuZHJvaWQ6dGhlbWU9IkBzdHlsZS9BcHBUaGVtZSI+PGFjdGl2aXR5IGFuZHJvaWQ6bmFtZT0iLk1haW5BY3Rpdml0eSIgYW5kcm9pZDpleHBvcnRlZD0idHJ1ZSIgYW5kcm9pZDp3aW5kb3dTb2Z0SW5wdXRNb2RlPSJhZGp1c3ROb3RoaW5nIj48aW50ZW50LWZpbHRlcj48YWN0aW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5pbnRlbnQuYWN0aW9uLk1BSU4iLz48Y2F0ZWdvcnkgYW5kcm9pZDpuYW1lPSJhbmRyb2lkLmludGVudC5jYXRlZ29yeS5MQVVOQ0hFUiIvPjwvaW50ZW50LWZpbHRlcj48L2FjdGl2aXR5PjwvYXBwbGljYXRpb24+PC9tYW5pZmVzdD4=' | base64 -d > app/src/main/AndroidManifest.xml
         echo 'cGFja2FnZSBjb20udHVncmFtZW4uYXBwOwppbXBvcnQgYW5kcm9pZC5hcHAuQWN0aXZpdHk7CmltcG9ydCBhbmRyb2lkLm9zLkJ1bmRsZTsKaW1wb3J0IGFuZHJvaWQud2Via2l0Lio7CnB1YmxpYyBjbGFzcyBNYWluQWN0aXZpdHkgZXh0ZW5kcyBBY3Rpdml0eXsKcHJpdmF0ZSBXZWJWaWV3IHd2OwpAT3ZlcnJpZGUgcHJvdGVjdGVkIHZvaWQgb25DcmVhdGUoQnVuZGxlIGIpOwpzdXBlci5vbkNyZWF0ZShiKTsKd3Y9bmV3IFdlYlZpZXcodGhpcyk7CldlYlNldHRpbmdzIHM9d3YuZ2V0U2V0dGluZ3MoKTsKcy5zZXRKYXZhU2NyaXB0RW5hYmxlZCh0cnVlKTsKcy5zZXREb21TdG9yYWdlRW5hYmxlZCh0cnVlKTsKd3Yuc2V0V2ViQ2hyb21lQ2xpZW50KG5ldyBXZWJDaHJvbWVDbGllbnQoKSk7Cnd2LnNldFdlYlZpZXdDbGllbnQobmV3IFdlYlZpZXdDbGllbnQoKSk7Cnd2LmxvYWRVcmwoImZpbGU6Ly8vYW5kcm9pZF9hc3NldC9pbmRleC5odG1sIik7CnNldENvbnRlbnRWaWV3KHd2KTsKfQpAT3ZlcnJpZGUgcHVibGljIHZvaWQgb25CYWNrUHJlc3NlZCgpewppZih3diE9bnVsbCYmd3YuY2FuR29CYWNrKCkpd3YuZ29CYWNrKCk7CmVsc2Ugc3VwZXIub25CYWNrUHJlc3NlZCgpOwp9Cn0K' | base64 -d > app/src/main/java/com/tugramen/app/MainActivity.java
         [ -f app/src/main/assets/index.html ] || printf '%s\n' '<!doctype html><html><body style="background:#000;color:#0ff;font-family:sans-serif"><h1>MARCO TEST OK</h1></body></html>' > app/src/main/assets/index.html
-        python3 -c 'import os,glob;from PIL import Image;fs=glob.glob("*.png");img=Image.open(fs[0]).convert("RGBA") if fs else Image.new("RGBA",(512,512),(0,240,255,255));[img.resize((v,v),Image.LANCZOS).save("app/src/main/res/mipmap-"+k+"/ic_launcher.png") for k,v in {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}.items()]'
+        ICON=$(ls *.png 2>/dev/null | head -n 1)
+        if [ -n "$ICON" ]; then
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do cp "$ICON" "app/src/main/res/mipmap-$d/ic_launcher.png"; done
+        else
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' | base64 -d > "app/src/main/res/mipmap-$d/ic_launcher.png"; done
+        fi
     - name: Build Debug APK
       run: gradle assembleDebug --no-daemon
     - name: Upload APK
