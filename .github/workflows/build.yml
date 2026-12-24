@@ -1,14 +1,14 @@
-name: Build Zikirmatik APK
+name: Build APK
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
   workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    - name: Set up JDK 17
+    - name: Setup JDK 17
       uses: actions/setup-java@v4
       with:
         java-version: '17'
@@ -17,78 +17,25 @@ jobs:
       uses: gradle/actions/setup-gradle@v3
       with:
         gradle-version: '8.4'
-    - name: Generate Android Project and Icons
+    - name: Generate Android Files
       run: |
-        pip install pillow
-        python3 -c '
-        import os, glob
-        from PIL import Image, ImageDraw
-        os.makedirs("app/src/main/java/com/coskun/zikirmatik", exist_ok=True)
-        with open("gradle.properties", "w") as f:
-            f.write("org.gradle.jvmargs=-Xmx2g\nandroid.suppressUnsupportedCompileSdk=34\n")
-        with open("settings.gradle", "w") as f:
-            f.write("rootProject.name = \"Zikirmatik\"\ninclude(\":app\")\n")
-        with open("build.gradle", "w") as f:
-            f.write("buildscript {\n repositories { google(); mavenCentral() }\n dependencies { classpath \"com.android.tools.build:gradle:8.1.4\" }\n}\nallprojects {\n repositories { google(); mavenCentral() }\n}\n")
-        with open("app/build.gradle", "w") as f:
-            f.write("apply plugin: \"com.android.application\"\nandroid {\n namespace \"com.coskun.zikirmatik\"\n compileSdk 34\n defaultConfig {\n  applicationId \"com.coskun.zikirmatik\"\n  minSdk 21\n  targetSdk 34\n  versionCode 1\n  versionName \"1.0\"\n }\n buildTypes { release { minifyEnabled false } }\n compileOptions {\n  sourceCompatibility JavaVersion.VERSION_17\n  targetCompatibility JavaVersion.VERSION_17\n }\n}\n")
-        manifest = """<?xml version="1.0" encoding="utf-8"?>
-        <manifest xmlns:android="http://android.com">
-        <uses-permission android:name="android.permission.VIBRATE"/>
-        <application android:label="Zikirmatik" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.NoActionBar">
-        <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustNothing">
-        <intent-filter>
-        <action android:name="android.intent.action.MAIN"/>
-        <category android:name="android.intent.category.LAUNCHER"/>
-        </intent-filter>
-        </activity>
-        </application>
-        </manifest>"""
-        with open("app/src/main/AndroidManifest.xml", "w") as f:
-            f.write(manifest)
-        java_code = """package com.coskun.zikirmatik;
-        import android.app.Activity;
-        import android.os.Bundle;
-        import android.webkit.WebSettings;
-        import android.webkit.WebView;
-        import android.webkit.WebViewClient;
-        public class MainActivity extends Activity {
-        private WebView wv;
-        @Override
-        protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        wv = new WebView(this);
-        WebSettings s = wv.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setAllowFileAccess(true);
-        wv.setWebViewClient(new WebViewClient());
-        wv.loadUrl("file:///android_asset/index.html");
-        setContentView(wv);
-        }
-        @Override
-        public void onBackPressed() {
-        if (wv != null && wv.canGoBack()) { wv.goBack(); } else { super.onBackPressed(); }
-        }
-        }"""
-        with open("app/src/main/java/com/coskun/zikirmatik/MainActivity.java", "w") as f:
-            f.write(java_code)
-        icons = [p for p in glob.glob("**/*.png", recursive=True) if "ic_launcher" in os.path.basename(p).lower()]
-        img = Image.open(icons[0]).convert("RGBA") if icons else None
-        if not img:
-            img = Image.new("RGBA", (512, 512), (11, 17, 32, 255))
-            d = ImageDraw.Draw(img)
-            d.ellipse([64, 64, 448, 448], outline=(56, 189, 248, 255), width=28)
-            d.ellipse([196, 196, 316, 316], fill=(56, 189, 248, 255))
-        for d_name, sz in [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)]:
-            out_dir = f"app/src/main/res/mipmap-{d_name}"
-            os.makedirs(out_dir, exist_ok=True)
-            img.resize((sz, sz), Image.LANCZOS).save(f"{out_dir}/ic_launcher.png")
-        '
+        mkdir -p app/src/main/java/com/tugramen/app
+        mkdir -p app/src/main/res/values
+        mkdir -p app/src/main/assets
+        for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do mkdir -p app/src/main/res/mipmap-$d; done
+        printf '%s\n' 'org.gradle.jvmargs=-Xmx2g' 'android.suppressUnsupportedCompileSdk=34' > gradle.properties
+        printf '%s\n' 'pluginManagement{repositories{google();mavenCentral();gradlePluginPortal()}}' 'dependencyResolutionManagement{repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS);repositories{google();mavenCentral()}}' 'rootProject.name="MARCO"' 'include ":app"' > settings.gradle
+        printf '%s\n' 'plugins{id "com.android.application" version "8.1.4" apply false}' > build.gradle
+        printf '%s\n' 'plugins{id "com.android.application"}' 'android{namespace "com.tugramen.app";compileSdk 34;defaultConfig{applicationId "com.tugramen.app";minSdk 21;targetSdk 34;versionCode 1;versionName "1.0"};buildTypes{release{minifyEnabled false}};compileOptions{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}}' > app/build.gradle
+        printf '%s\n' '<resources><style name="AppTheme" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">#000000</item></style></resources>' > app/src/main/res/values/styles.xml
+        echo 'PG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCI+PHVzZXMtcGVybWlzc2lvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQucGVybWlzc2lvbi5WSUJSQVRFIi8+PGFwcGxpY2F0aW9uIGFuZHJvaWQ6bGFiZWw9Ik1BUkNPIiBhbmRyb2lkOmljb249IkBtaXBtYXAvaWNfbGF1bmNoZXIiIGFuZHJvaWQ6dGhlbWU9IkBzdHlsZS9BcHBUaGVtZSI+PGFjdGl2aXR5IGFuZHJvaWQ6bmFtZT0iLk1haW5BY3Rpdml0eSIgYW5kcm9pZDpleHBvcnRlZD0idHJ1ZSIgYW5kcm9pZDp3aW5kb3dTb2Z0SW5wdXRNb2RlPSJhZGp1c3ROb3RoaW5nIj48aW50ZW50LWZpbHRlcj48YWN0aW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5pbnRlbnQuYWN0aW9uLk1BSU4iLz48Y2F0ZWdvcnkgYW5kcm9pZDpuYW1lPSJhbmRyb2lkLmludGVudC5jYXRlZ29yeS5MQVVOQ0hFUiIvPjwvaW50ZW50LWZpbHRlcj48L2FjdGl2aXR5PjwvYXBwbGljYXRpb24+PC9tYW5pZmVzdD4=' | base64 -d > app/src/main/AndroidManifest.xml
+        echo 'cGFja2FnZSBjb20udHVncmFtZW4uYXBwOwppbXBvcnQgYW5kcm9pZC5hcHAuQWN0aXZpdHk7CmltcG9ydCBhbmRyb2lkLm9zLkJ1bmRsZTsKaW1wb3J0IGFuZHJvaWQud2Via2l0Lio7CnB1YmxpYyBjbGFzcyBNYWluQWN0aXZpdHkgZXh0ZW5kcyBBY3Rpdml0eXsKcHJpdmF0ZSBXZWJWaWV3IHd2OwpAT3ZlcnJpZGUgcHJvdGVjdGVkIHZvaWQgb25DcmVhdGUoQnVuZGxlIGIpOwpzdXBlci5vbkNyZWF0ZShiKTsKd3Y9bmV3IFdlYlZpZXcodGhpcyk7CldlYlNldHRpbmdzIHM9d3YuZ2V0U2V0dGluZ3MoKTsKcy5zZXRKYXZhU2NyaXB0RW5hYmxlZCh0cnVlKTsKcy5zZXREb21TdG9yYWdlRW5hYmxlZCh0cnVlKTsKd3Yuc2V0V2ViQ2hyb21lQ2xpZW50KG5ldyBXZWJDaHJvbWVDbGllbnQoKSk7Cnd2LnNldFdlYlZpZXdDbGllbnQobmV3IFdlYlZpZXdDbGllbnQoKSk7Cnd2LmxvYWRVcmwoImZpbGU6Ly8vYW5kcm9pZF9hc3NldC9pbmRleC5odG1sIik7CnNldENvbnRlbnRWaWV3KHd2KTsKfQpAT3ZlcnJpZGUgcHVibGljIHZvaWQgb25CYWNrUHJlc3NlZCgpewppZih3diE9bnVsbCYmd3YuY2FuR29CYWNrKCkpd3YuZ29CYWNrKCk7CmVsc2Ugc3VwZXIub25CYWNrUHJlc3NlZCgpOwp9Cn0K' | base64 -d > app/src/main/java/com/tugramen/app/MainActivity.java
+        [ -f app/src/main/assets/index.html ] || printf '%s\n' '<!doctype html><html><body style="background:#000;color:#0ff;font-family:sans-serif"><h1>MARCO TEST OK</h1></body></html>' > app/src/main/assets/index.html
+        python3 -c 'import os,glob;from PIL import Image;fs=glob.glob("*.png");img=Image.open(fs[0]).convert("RGBA") if fs else Image.new("RGBA",(512,512),(0,240,255,255));[img.resize((v,v),Image.LANCZOS).save("app/src/main/res/mipmap-"+k+"/ic_launcher.png") for k,v in {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}.items()]'
     - name: Build Debug APK
       run: gradle assembleDebug --no-daemon
     - name: Upload APK
       uses: actions/upload-artifact@v4
       with:
-        name: Zikirmatik-Debug-APK
-        path: app/build/outputs/apk/debug/*.apk
+        name: app-debug-apk
+        path: app/build/outputs/apk/debug/app-debug.apk
